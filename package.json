@@ -1,18 +1,25 @@
 {
   "name": "back_cuentas",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.19.0"
   },
   "scripts": {
-    "dev": "node --watch src/server.js",
-    "start": "node src/server.js",
-    "test": "node --test"
+    "dev": "wrangler d1 migrations apply cuentas --local && wrangler dev --ip 127.0.0.1 --port 3001",
+    "test": "node --test",
+    "exportar": "node scripts/exportar.js",
+    "importar:local": "npm run exportar && wrangler d1 migrations apply cuentas --local && wrangler d1 execute cuentas --local --file data/datos.sql",
+    "importar:nube": "npm run exportar && wrangler d1 execute cuentas --remote --file data/datos.sql",
+    "migrar:nube": "wrangler d1 migrations apply cuentas --remote",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "express": "^5.3.0",
-    "swagger-ui-express": "^5.0.1"
+    "hono": "^5.0.7"
+  },
+  "devDependencies": {
+    "swagger-ui-dist": "^5.36.0",
+    "wrangler": "^4.177.0"
   }
 }

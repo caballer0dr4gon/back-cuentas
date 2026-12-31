@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "back-cuentas",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+
+  // Sin dirección pública: solo se llega a este servicio a través del Worker
+  // del front, que es el que exige haber iniciado sesión.
+  "workers_dev": false,
+  "preview_urls": false,
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cuentas",
+      // Reemplaza este valor por el que entrega: npx wrangler d1 create cuentas
+      "database_id": "PEGA_AQUI_EL_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Página de Swagger, en /docs/
+  "assets": { "directory": "./public" },
+  "build": { "command": "node scripts/copiar-swagger.js" }
+}

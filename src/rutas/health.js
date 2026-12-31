@@ -1,26 +1,24 @@
-import { Router } from 'express'
+import { Hono } from 'hono'
 
-export function rutasHealth(db) {
-  const router = Router()
+export const health = new Hono()
 
-  router.get('/', (req, res) => {
-    let baseDeDatos = 'ok'
-    try {
-      db.prepare('SELECT 1 FROM meses LIMIT 1').get()
-    } catch (error) {
-      console.error(error)
-      baseDeDatos = 'error'
-    }
+health.get('/', async (c) => {
+  let baseDeDatos = 'ok'
+  try {
+    await c.env.DB.prepare('SELECT 1 FROM meses LIMIT 1').first()
+  } catch (error) {
+    console.error(error)
+    baseDeDatos = 'error'
+  }
 
-    const ok = baseDeDatos === 'ok'
-    res.status(ok ? 200 : 503).json({
+  const ok = baseDeDatos === 'ok'
+  return c.json(
+    {
       status: ok ? 'ok' : 'error',
       servicio: 'back_cuentas',
       baseDeDatos,
-      segundosActivo: Math.floor(process.uptime()),
       fecha: new Date().toISOString(),
-    })
-  })
-
-  return router
-}
+    },
+    ok ? 200 : 503,
+  )
+})

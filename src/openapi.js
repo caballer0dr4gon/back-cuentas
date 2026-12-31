@@ -1,4 +1,4 @@
-// Descripción de la API que muestra Swagger en /docs.
+// Descripción de la API que muestra Swagger en /docs/.
 // Si cambias una ruta o una validación, actualízala también aquí.
 
 const json = (schema) => ({ 'application/json': { schema } })
@@ -39,7 +39,7 @@ export const openapi = {
   openapi: '3.1.0',
   info: {
     title: 'back_cuentas',
-    version: '0.1.0',
+    version: '0.2.0',
     description: 'API de Mis cuentas',
   },
   servers: [{ url: '/' }],
@@ -127,7 +127,6 @@ export const openapi = {
           status: { type: 'string', enum: ['ok', 'error'] },
           servicio: { type: 'string', example: 'back_cuentas' },
           baseDeDatos: { type: 'string', enum: ['ok', 'error'] },
-          segundosActivo: { type: 'integer', example: 12 },
           fecha: { type: 'string', format: 'date-time' },
         },
       },

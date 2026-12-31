@@ -1,25 +1,32 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
-import { crearApp } from '../src/app.js'
-import { abrirDb } from '../src/db.js'
+import { getPlatformProxy } from 'wrangler'
+import app from '../src/index.js'
 
-let servidor
-let base
+let proxy
 
 before(async () => {
-  servidor = crearApp(abrirDb(':memory:')).listen(0, '127.0.0.1')
-  await new Promise((resolve) => servidor.once('listening', resolve))
-  base = `http://127.0.0.1:${servidor.address().port}`
+  // Base de datos D1 local y vacía, solo para las pruebas
+  proxy = await getPlatformProxy({ persist: false })
+  const sql = readFileSync(new URL('../migrations/0001_inicial.sql', import.meta.url), 'utf8')
+  for (const sentencia of sql.split(';').filter((s) => s.trim())) {
+    await proxy.env.DB.prepare(sentencia).run()
+  }
 })
 
-after(() => servidor.close())
+after(() => proxy.dispose())
 
 async function pedir(method, ruta, body) {
-  const res = await fetch(base + ruta, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  const res = await app.request(
+    ruta,
+    {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    },
+    proxy.env,
+  )
   const texto = await res.text()
   return { status: res.status, body: texto ? JSON.parse(texto) : null }
 }
@@ -36,9 +43,6 @@ test('health responde ok', async () => {
 test('publica la documentación', async () => {
   const { body } = await pedir('GET', '/openapi.json')
   assert.ok(body.paths['/health'])
-  const docs = await fetch(`${base}/docs/`)
-  assert.equal(docs.status, 200)
-  assert.match(await docs.text(), /swagger-ui/)
 })
 
 test('ciclo completo de un mes y su cuenta', async () => {
@@ -88,5 +92,11 @@ test('rechaza datos inválidos', async () => {
     assert.equal(res.status, 400, JSON.stringify(body))
     assert.ok(res.body.error)
   }
+  const formulario = await app.request(
+    '/api/meses',
+    { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{"id":"2027-04"}' },
+    proxy.env,
+  )
+  assert.equal(formulario.status, 415)
   assert.equal((await pedir('GET', '/no-existe')).status, 404)
 })
